@@ -1,3 +1,6 @@
+import os
+import json
+
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
@@ -5,7 +8,8 @@ from datetime import datetime, timedelta
 
 SCOPES = ['https://www.googleapis.com/auth/calendar']
 
-SERVICE_ACCOUNT_FILE = 'service-account.json'
+CALENDAR_ID = "c90e6f3cc6a1a903183daaecae257390b8fd178d75e26f4a634d304bafa80860@group.calendar.google.com"
+
 
 def get_slot_by_severity(severity):
 
@@ -40,6 +44,8 @@ def get_slot_by_severity(severity):
         end_time = start_time + timedelta(minutes=30)
 
     return start_time, end_time
+
+
 def create_maintenance_event(
     machine_id,
     issue_type,
@@ -47,8 +53,12 @@ def create_maintenance_event(
     jira_ticket
 ):
 
-    credentials = service_account.Credentials.from_service_account_file(
-        SERVICE_ACCOUNT_FILE,
+    service_account_info = json.loads(
+        os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON")
+    )
+
+    credentials = service_account.Credentials.from_service_account_info(
+        service_account_info,
         scopes=SCOPES
     )
 
@@ -63,8 +73,7 @@ def create_maintenance_event(
     event = {
         'summary': f'Maintenance - Machine {machine_id}',
 
-        'description':
-            f"""
+        'description': f"""
 Machine: {machine_id}
 
 Issue: {issue_type}
@@ -86,12 +95,9 @@ Jira Ticket: {jira_ticket}
     }
 
     created_event = service.events().insert(
-        calendarId='c90e6f3cc6a1a903183daaecae257390b8fd178d75e26f4a634d304bafa80860@group.calendar.google.com',
+        calendarId=CALENDAR_ID,
         body=event
     ).execute()
-    print("EVENT ID:", created_event.get("id"))
-    print("CALENDAR:", created_event.get("organizer"))
-    print("EVENT:", created_event)
 
     print(
         "Calendar Event Created:",
