@@ -9,8 +9,6 @@ from database import SessionLocal
 from app.models import MaintenanceRecord
 
 router = APIRouter()
-
-
 @router.post("/report-anomaly")
 async def report_anomaly(
     report: MachineMaintenanceRequest
@@ -18,34 +16,33 @@ async def report_anomaly(
 
     db = SessionLocal()
 
-    new_record = MaintenanceRecord(
+    try:
 
-        machine_id=report.machine_id,
+        new_record = MaintenanceRecord(
 
-        issue_type=report.issue_type,
+            machine_id=report.machine_id,
+            issue_type=report.issue_type,
+            severity=report.severity,
+            operator_name=report.operator_name,
+            description=report.description,
+            timestamp=report.timestamp
+        )
 
-        severity=report.severity,
+        db.add(new_record)
 
-        operator_name=report.operator_name,
+        db.commit()
 
-        description=report.description,
+        db.refresh(new_record)
 
-        timestamp=report.timestamp
-    )
+        process_anomaly(
+            report.model_dump(),
+            new_record.id
+        )
 
-    db.add(new_record)
+        return {
+            "message": "Anomaly processed successfully",
+            "record_id": new_record.id
+        }
 
-    db.commit()
-
-    db.refresh(new_record)
-
-    process_anomaly(
-    report.model_dump(),
-    new_record.id
-)
-    return {
-
-        "message": "Task added to queue",
-
-        "record_id": new_record.id
-    }
+    finally:
+        db.close()
