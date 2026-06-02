@@ -18,6 +18,7 @@ load_dotenv()
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -43,108 +44,108 @@ def dashboard(request: Request):
 
     db = SessionLocal()
 
-    records = db.query(MaintenanceRecord).all()
+    try:
 
-    total_issues = len(records)
+        records = db.query(MaintenanceRecord).all()
 
-    urgent_issues = len(
-        [r for r in records if r.severity.lower() == "urgent"]
-    )
+        total_issues = len(records)
 
-    jira_created = len(
-        [r for r in records if r.jira_ticket_id]
-    )
+        urgent_issues = len(
+            [r for r in records if r.severity.lower() == "urgent"]
+        )
 
-    unique_machines = len(
-        set(r.machine_id for r in records)
-    )
+        jira_created = len(
+            [r for r in records if r.jira_ticket_id]
+        )
 
-    pending_issues = len(
-        [r for r in records if r.status == "Pending"]
-    )
+        unique_machines = len(
+            set(r.machine_id for r in records)
+        )
 
-    resolved_issues = len(
-        [r for r in records if r.status == "Resolved"]
-    )
+        pending_issues = len(
+            [r for r in records if r.status == "Pending"]
+        )
 
-    resolution_rate = round(
-        (resolved_issues / total_issues) * 100,
-        2
-    ) if total_issues > 0 else 0
+        resolved_issues = len(
+            [r for r in records if r.status == "Resolved"]
+        )
 
-    return templates.TemplateResponse(
-        request=request,
-        name="dashboard.html",
-        context={
-            "records": records,
+        resolution_rate = round(
+            (resolved_issues / total_issues) * 100,
+            2
+        ) if total_issues > 0 else 0
 
-            "total_issues": total_issues,
-            "urgent_issues": urgent_issues,
-            "jira_created": jira_created,
-            "unique_machines": unique_machines,
+        return templates.TemplateResponse(
+            request=request,
+            name="dashboard.html",
+            context={
+                "records": records,
+                "total_issues": total_issues,
+                "urgent_issues": urgent_issues,
+                "jira_created": jira_created,
+                "unique_machines": unique_machines,
+                "pending_issues": pending_issues,
+                "resolved_issues": resolved_issues,
+                "resolution_rate": resolution_rate
+            }
+        )
 
-            "pending_issues": pending_issues,
-            "resolved_issues": resolved_issues,
-            "resolution_rate": resolution_rate
-        }
-    )
+    finally:
+        db.close()
 
-    return templates.TemplateResponse(
-        request=request,
-        name="dashboard.html",
-        context={
-            "records": records,
 
-            "total_issues": total_issues,
-
-            "urgent_issues": urgent_issues,
-
-            "jira_created": jira_created,
-
-            "unique_machines": unique_machines
-        }
-    )
 @app.get("/resolve/{record_id}")
 def resolve_ticket(record_id: int):
 
     db = SessionLocal()
 
-    record = db.query(MaintenanceRecord).filter(
-        MaintenanceRecord.id == record_id
-    ).first()
+    try:
 
-    if record:
+        record = db.query(MaintenanceRecord).filter(
+            MaintenanceRecord.id == record_id
+        ).first()
 
-        record.status = "Resolved"
+        if record:
 
-        db.commit()
+            record.status = "Resolved"
 
-        # Close Jira Ticket
+            db.commit()
 
-        url = f"{os.getenv('JIRA_BASE_URL')}/rest/api/3/issue/{record.jira_ticket_id}/transitions"
+            if record.jira_ticket_id:
 
-        payload = {
-            "transition": {
-                "id": "51"
-            }
-        }
+                url = (
+                    f"{os.getenv('JIRA_BASE_URL')}"
+                    f"/rest/api/3/issue/{record.jira_ticket_id}/transitions"
+                )
 
-        response = requests.post(
-            url,
-            json=payload,
-            headers={
-                "Accept": "application/json",
-                "Content-Type": "application/json"
-            },
-            auth=HTTPBasicAuth(
-                os.getenv("JIRA_EMAIL"),
-                os.getenv("JIRA_API_TOKEN")
-            )
+                payload = {
+                    "transition": {
+                        "id": "51"
+                    }
+                }
+
+                response = requests.post(
+                    url,
+                    json=payload,
+                    headers={
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    auth=HTTPBasicAuth(
+                        os.getenv("JIRA_EMAIL"),
+                        os.getenv("JIRA_API_TOKEN")
+                    )
+                )
+
+                print(
+                    "Jira Transition Status:",
+                    response.status_code
+                )
+
+        return RedirectResponse(
+            url="/dashboard",
+            status_code=303
         )
 
-        print("Jira Transition Status:", response.status_code)
-
-    return RedirectResponse(
-        url="/dashboard",
-        status_code=303
-    )
+    finally:
+        db.close()

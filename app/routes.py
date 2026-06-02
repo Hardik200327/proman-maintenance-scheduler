@@ -39,7 +39,7 @@ async def report_anomaly(
 
     db.refresh(new_record)
 
-    process_anomaly.delay(
+    process_anomaly(
     report.model_dump(),
     new_record.id
 )
