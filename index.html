@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PROMAN INFRASTRUCTURE</title>
+
+  <style>
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body{
+      height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+
+      background:
+      linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)),
+      url('https://images.unsplash.com/photo-1504307651254-35680f356dfd?q=80&w=2070&auto=format&fit=crop');
+
+      background-size:cover;
+      background-position:center;
+    }
+
+    .container{
+      width:420px;
+      background:rgba(255,255,255,0.08);
+      backdrop-filter: blur(10px);
+
+      border:1px solid rgba(255,255,255,0.2);
+
+      padding:35px;
+      border-radius:20px;
+
+      box-shadow:0 0 25px rgba(0,0,0,0.4);
+
+      color:white;
+    }
+
+    .company-name{
+      text-align:center;
+      font-size:30px;
+      font-weight:bold;
+      color:#00d4ff;
+      margin-bottom:10px;
+      letter-spacing:1px;
+    }
+
+    .title{
+      text-align:center;
+      margin-bottom:30px;
+      font-size:22px;
+      font-weight:600;
+    }
+
+    label{
+      display:block;
+      margin-bottom:8px;
+      margin-top:15px;
+      font-weight:600;
+    }
+
+    input,
+    textarea,
+    select{
+      width:100%;
+      padding:12px;
+      border:none;
+      border-radius:10px;
+      outline:none;
+      font-size:15px;
+    }
+
+    textarea{
+      resize:none;
+      height:90px;
+    }
+
+    button{
+      width:100%;
+      margin-top:25px;
+      padding:14px;
+      border:none;
+      border-radius:12px;
+
+      background:#00d4ff;
+      color:black;
+
+      font-size:17px;
+      font-weight:bold;
+
+      cursor:pointer;
+
+      transition:0.3s;
+    }
+
+    button:hover{
+      background:#00a8cc;
+      transform:scale(1.02);
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <div class="company-name">
+      PROMAN INFRASTRUCTURE
+    </div>
+
+    <div class="title">
+      Machine Maintenance Report
+    </div>
+
+    <form id="anomalyForm">
+
+      <label>Machine ID</label>
+      <input type="text" id="machine_id" placeholder="Enter Machine ID" required>
+
+      <label>Issue Type</label>
+      <input type="text" id="issue_type" placeholder="Conveyor Belt / Motor / Pump" required>
+
+      <label>Severity</label>
+      <select id="severity">
+
+        <option value="mild">Mild</option>
+
+        <option value="medium">Medium</option>
+
+        <option value="severe">Severe</option>
+
+        <option value="urgent">Urgent</option>
+
+      </select>
+
+      <label>Operator Name</label>
+      <input type="text" id="operator_name" placeholder="Enter Operator Name" required>
+
+      <label>Description</label>
+      <textarea
+        id="description"
+        placeholder="Describe the anomaly detected..."
+        required
+      ></textarea>
+
+      <button type="submit">
+        Submit Maintenance Request
+      </button>
+
+    </form>
+
+  </div>
+
+<script>
+
+document.getElementById("anomalyForm")
+.addEventListener("submit", async function(e){
+
+    e.preventDefault();
+
+    const data = {
+
+        machine_id:
+            document.getElementById("machine_id").value,
+
+        issue_type:
+            document.getElementById("issue_type").value,
+
+        severity:
+            document.getElementById("severity").value,
+
+        operator_name:
+            document.getElementById("operator_name").value,
+
+        description:
+            document.getElementById("description").value,
+
+        timestamp:
+            new Date().toISOString()
+    };
+
+    try{
+
+        const response = await fetch(
+            "http://127.0.0.1:8001/report-anomaly",
+            {
+                method:"POST",
+
+                headers:{
+                    "Content-Type":"application/json"
+                },
+
+                body:JSON.stringify(data)
+            }
+        );
+
+        const result = await response.json();
+
+        alert(result.message);
+
+    }catch(error){
+
+        alert("Error connecting to backend");
+    }
+
+});
+
+</script>
+
+</body>
+</html>
